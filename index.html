@@ -1,0 +1,2374 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Школьное Расписание — EduSchedule</title>
+    <style>
+        /* ============================================
+           CSS VARIABLES & RESET
+           ============================================ */
+        :root {
+            --bg-primary: #0f0f1a;
+            --bg-secondary: #1a1a2e;
+            --bg-card: #16213e;
+            --bg-card-hover: #1a2744;
+            --bg-modal: #1a1a2e;
+            --text-primary: #e0e0e0;
+            --text-secondary: #a0a0b8;
+            --text-accent: #00d4ff;
+            --accent-blue: #00d4ff;
+            --accent-purple: #7c3aed;
+            --accent-pink: #ec4899;
+            --accent-green: #10b981;
+            --accent-orange: #f59e0b;
+            --accent-red: #ef4444;
+            --accent-indigo: #6366f1;
+            --border-color: rgba(255,255,255,0.08);
+            --shadow: 0 8px 32px rgba(0,0,0,0.3);
+            --shadow-glow: 0 0 20px rgba(0,212,255,0.15);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --font-main: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #f0f2f5;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --bg-card-hover: #f8f9fa;
+            --bg-modal: #ffffff;
+            --text-primary: #1a1a2e;
+            --text-secondary: #6b7280;
+            --border-color: rgba(0,0,0,0.1);
+            --shadow: 0 8px 32px rgba(0,0,0,0.1);
+            --shadow-glow: 0 0 20px rgba(99,102,241,0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background var(--transition), color var(--transition);
+        }
+
+        /* ============================================
+           ANIMATED BACKGROUND
+           ============================================ */
+        .bg-animation {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .bg-animation .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.15;
+            animation: floatOrb 20s infinite ease-in-out;
+        }
+
+        .bg-animation .orb:nth-child(1) {
+            width: 400px; height: 400px;
+            background: var(--accent-purple);
+            top: -100px; left: -100px;
+            animation-delay: 0s;
+        }
+
+        .bg-animation .orb:nth-child(2) {
+            width: 300px; height: 300px;
+            background: var(--accent-blue);
+            top: 50%; right: -80px;
+            animation-delay: -5s;
+        }
+
+        .bg-animation .orb:nth-child(3) {
+            width: 350px; height: 350px;
+            background: var(--accent-pink);
+            bottom: -100px; left: 30%;
+            animation-delay: -10s;
+        }
+
+        @keyframes floatOrb {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(100px, -50px) scale(1.1); }
+            50% { transform: translate(-50px, 100px) scale(0.9); }
+            75% { transform: translate(80px, 50px) scale(1.05); }
+        }
+
+        /* ============================================
+           HEADER
+           ============================================ */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(15,15,26,0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 2rem;
+            transition: background var(--transition);
+        }
+
+        [data-theme="light"] header {
+            background: rgba(255,255,255,0.85);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 70px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            text-decoration: none;
+            color: var(--text-primary);
+        }
+
+        .logo-icon {
+            width: 42px; height: 42px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            animation: logoPulse 3s infinite ease-in-out;
+        }
+
+        @keyframes logoPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(0,212,255,0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(0,212,255,0); }
+        }
+
+        .logo-text h1 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .logo-text span {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .theme-toggle {
+            width: 44px; height: 44px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: all var(--transition);
+        }
+
+        .theme-toggle:hover {
+            background: var(--bg-card-hover);
+            transform: rotate(30deg);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .notification-btn {
+            position: relative;
+            width: 44px; height: 44px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: all var(--transition);
+        }
+
+        .notification-btn:hover {
+            background: var(--bg-card-hover);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: -4px; right: -4px;
+            width: 18px; height: 18px;
+            background: var(--accent-red);
+            border-radius: 50%;
+            font-size: 0.6rem;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            animation: badgeBounce 2s infinite;
+        }
+
+        @keyframes badgeBounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .user-avatar {
+            width: 44px; height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent-green), var(--accent-blue));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: white;
+            cursor: pointer;
+            transition: all var(--transition);
+            border: 2px solid transparent;
+        }
+
+        .user-avatar:hover {
+            border-color: var(--accent-blue);
+            transform: scale(1.05);
+        }
+
+        /* ============================================
+           MAIN CONTAINER
+           ============================================ */
+        .main-container {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* ============================================
+           TIMER WIDGET
+           ============================================ */
+        .timer-widget {
+            background: linear-gradient(135deg, var(--bg-card), var(--bg-card-hover));
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 1.5rem 2rem;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            animation: slideDown 0.6s ease-out;
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+
+        .timer-widget:hover {
+            box-shadow: var(--shadow-glow);
+            transform: translateY(-2px);
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .timer-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .timer-icon {
+            width: 50px; height: 50px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-indigo));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            animation: timerPulse 2s infinite;
+        }
+
+        @keyframes timerPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(0,212,255,0.3); }
+            50% { box-shadow: 0 0 0 8px rgba(0,212,255,0); }
+        }
+
+        .timer-text h3 {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .timer-text .current-lesson {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--accent-blue);
+        }
+
+        .timer-countdown {
+            display: flex;
+            gap: 8px;
+        }
+
+        .timer-block {
+            text-align: center;
+            background: rgba(0,212,255,0.1);
+            border: 1px solid rgba(0,212,255,0.2);
+            border-radius: 10px;
+            padding: 8px 14px;
+            min-width: 60px;
+        }
+
+        .timer-block .number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent-blue);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .timer-block .label {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .timer-progress {
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 2px;
+            margin-top: 1rem;
+            overflow: hidden;
+        }
+
+        .timer-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+            border-radius: 2px;
+            transition: width 1s linear;
+        }
+
+        /* ============================================
+           CONTROLS BAR
+           ============================================ */
+        .controls-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            animation: slideDown 0.6s ease-out 0.1s both;
+        }
+
+        .class-selector {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .class-btn {
+            padding: 8px 18px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .class-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .class-btn:hover::before {
+            left: 100%;
+        }
+
+        .class-btn:hover {
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+            transform: translateY(-2px);
+        }
+
+        .class-btn.active {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-indigo));
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 4px 15px rgba(0,212,255,0.3);
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 0 16px;
+            gap: 10px;
+            transition: all var(--transition);
+        }
+
+        .search-box:focus-within {
+            border-color: var(--accent-blue);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .search-box input {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text-primary);
+            padding: 10px 0;
+            font-size: 0.9rem;
+            width: 200px;
+        }
+
+        .search-box input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .search-icon {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        /* ============================================
+           WEEK TABS
+           ============================================ */
+        .week-tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 2rem;
+            background: var(--bg-secondary);
+            border-radius: var(--radius);
+            padding: 6px;
+            border: 1px solid var(--border-color);
+            animation: slideDown 0.6s ease-out 0.2s both;
+            overflow-x: auto;
+        }
+
+        .week-tab {
+            flex: 1;
+            min-width: 100px;
+            padding: 12px 8px;
+            border-radius: 12px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all var(--transition);
+            text-align: center;
+            position: relative;
+        }
+
+        .week-tab .day-name {
+            display: block;
+            font-size: 0.75rem;
+            opacity: 0.7;
+        }
+
+        .week-tab .day-number {
+            display: block;
+            font-size: 1.1rem;
+            margin-top: 2px;
+        }
+
+        .week-tab:hover {
+            color: var(--text-primary);
+            background: rgba(255,255,255,0.05);
+        }
+
+        .week-tab.active {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            color: white;
+            box-shadow: 0 4px 15px rgba(0,212,255,0.3);
+        }
+
+        .week-tab.today::after {
+            content: '';
+            position: absolute;
+            top: 6px; right: 6px;
+            width: 6px; height: 6px;
+            background: var(--accent-green);
+            border-radius: 50%;
+        }
+
+        .week-tab.active.today::after {
+            background: white;
+        }
+
+        /* ============================================
+           SCHEDULE GRID
+           ============================================ */
+        .schedule-container {
+            animation: fadeInUp 0.6s ease-out 0.3s both;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .schedule-grid {
+            display: grid;
+            gap: 12px;
+        }
+
+        .lesson-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 1.2rem 1.5rem;
+            display: grid;
+            grid-template-columns: 80px 1fr auto;
+            align-items: center;
+            gap: 1.5rem;
+            cursor: pointer;
+            transition: all var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .lesson-card::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0;
+            width: 4px;
+            height: 100%;
+            border-radius: 0 4px 4px 0;
+            transition: all var(--transition);
+        }
+
+        .lesson-card:hover {
+            transform: translateX(8px);
+            box-shadow: var(--shadow);
+            border-color: rgba(255,255,255,0.15);
+        }
+
+        .lesson-card:hover::before {
+            width: 6px;
+        }
+
+        .lesson-card.current-lesson-card {
+            border-color: var(--accent-blue);
+            box-shadow: var(--shadow-glow);
+            animation: currentLessonGlow 3s infinite;
+        }
+
+        @keyframes currentLessonGlow {
+            0%, 100% { box-shadow: 0 0 20px rgba(0,212,255,0.1); }
+            50% { box-shadow: 0 0 30px rgba(0,212,255,0.25); }
+        }
+
+        /* Subject colors */
+        .subject-math::before { background: var(--accent-blue); }
+        .subject-physics::before { background: var(--accent-purple); }
+        .subject-chemistry::before { background: var(--accent-green); }
+        .subject-biology::before { background: var(--accent-green); }
+        .subject-russian::before { background: var(--accent-pink); }
+        .subject-literature::before { background: var(--accent-pink); }
+        .subject-history::before { background: var(--accent-orange); }
+        .subject-english::before { background: var(--accent-indigo); }
+        .subject-pe::before { background: var(--accent-red); }
+        .subject-it::before { background: var(--accent-blue); }
+        .subject-art::before { background: var(--accent-purple); }
+        .subject-music::before { background: var(--accent-purple); }
+        .subject-geography::before { background: var(--accent-green); }
+        .subject-social::before { background: var(--accent-orange); }
+        .subject-geometry::before { background: var(--accent-blue); }
+        .subject-algebra::before { background: var(--accent-blue); }
+        .subject-informatics::before { background: var(--accent-indigo); }
+        .subject-astronomy::before { background: var(--accent-indigo); }
+
+        .lesson-time {
+            text-align: center;
+        }
+
+        .lesson-time .start {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .lesson-time .end {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .lesson-time .duration {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .lesson-details {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .lesson-subject {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .lesson-teacher {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .lesson-teacher::before {
+            content: '👤';
+            font-size: 0.8rem;
+        }
+
+        .lesson-room {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .lesson-room::before {
+            content: '📍';
+            font-size: 0.8rem;
+        }
+
+        .lesson-meta {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+        }
+
+        .lesson-number {
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .lesson-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-upcoming {
+            background: rgba(0,212,255,0.1);
+            color: var(--accent-blue);
+        }
+
+        .status-active {
+            background: rgba(16,185,129,0.15);
+            color: var(--accent-green);
+            animation: statusPulse 2s infinite;
+        }
+
+        @keyframes statusPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .status-done {
+            background: rgba(255,255,255,0.05);
+            color: var(--text-secondary);
+        }
+
+        .lesson-type {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.65rem;
+            font-weight: 600;
+            background: rgba(255,255,255,0.05);
+            color: var(--text-secondary);
+        }
+
+        /* ============================================
+           BREAK INDICATOR
+           ============================================ */
+        .break-indicator {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 0;
+            margin: 0 1.5rem;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            opacity: 0.6;
+        }
+
+        .break-indicator .line {
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--border-color), transparent);
+        }
+
+        /* ============================================
+           STATS PANEL
+           ============================================ */
+        .stats-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 2rem;
+            animation: fadeInUp 0.6s ease-out 0.15s both;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 1.2rem;
+            cursor: pointer;
+            transition: all var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow);
+        }
+
+        .stat-card .stat-icon {
+            width: 40px; height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+
+        .stat-card .stat-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+        }
+
+        .stat-card .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .stat-card .stat-change {
+            font-size: 0.75rem;
+            margin-top: 4px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .stat-change.positive { color: var(--accent-green); }
+        .stat-change.negative { color: var(--accent-red); }
+
+        /* ============================================
+           SIDEBAR
+           ============================================ */
+        .content-layout {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 2rem;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            animation: fadeInUp 0.6s ease-out 0.4s both;
+        }
+
+        .sidebar-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            transition: all var(--transition);
+        }
+
+        .sidebar-card:hover {
+            box-shadow: var(--shadow);
+        }
+
+        .sidebar-card h3 {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Homework list */
+        .homework-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .homework-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 10px;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.02);
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+
+        .homework-item:hover {
+            background: rgba(255,255,255,0.06);
+            transform: translateX(4px);
+        }
+
+        .hw-checkbox {
+            width: 20px; height: 20px;
+            border-radius: 6px;
+            border: 2px solid var(--border-color);
+            flex-shrink: 0;
+            margin-top: 2px;
+            cursor: pointer;
+            transition: all var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hw-checkbox.checked {
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+        }
+
+        .hw-checkbox.checked::after {
+            content: '✓';
+            color: white;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .hw-content {
+            flex: 1;
+        }
+
+        .hw-content .hw-subject {
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .hw-content .hw-task {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .hw-deadline {
+            font-size: 0.65rem;
+            color: var(--accent-orange);
+            white-space: nowrap;
+        }
+
+        /* Teacher schedule */
+        .teacher-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .teacher-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+
+        .teacher-item:hover {
+            background: rgba(255,255,255,0.06);
+        }
+
+        .teacher-avatar {
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: white;
+        }
+
+        .teacher-info .teacher-name {
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .teacher-info .teacher-subject {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+
+        /* ============================================
+           MODAL
+           ============================================ */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            padding: 2rem;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: var(--bg-modal);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            width: 100%;
+            max-width: 550px;
+            max-height: 80vh;
+            overflow-y: auto;
+            transform: scale(0.9) translateY(20px);
+            transition: all 0.3s ease;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-header {
+            padding: 2rem 2rem 1rem;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+        }
+
+        .modal-close {
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            transition: all var(--transition);
+        }
+
+        .modal-close:hover {
+            background: rgba(255,255,255,0.1);
+            color: var(--text-primary);
+        }
+
+        .modal-subject-icon {
+            width: 56px; height: 56px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .modal-body {
+            padding: 0 2rem 2rem;
+        }
+
+        .modal-body h2 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .modal-body .modal-teacher {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-info-item {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+        }
+
+        .modal-info-item .info-label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .modal-info-item .info-value {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        .modal-description {
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-description h4 {
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+        }
+
+        .modal-description p {
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all var(--transition);
+        }
+
+        .modal-btn.primary {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-indigo));
+            color: white;
+        }
+
+        .modal-btn.primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,212,255,0.3);
+        }
+
+        .modal-btn.secondary {
+            background: rgba(255,255,255,0.05);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .modal-btn.secondary:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        /* ============================================
+           NOTIFICATION PANEL
+           ============================================ */
+        .notification-panel {
+            position: fixed;
+            top: 70px;
+            right: 2rem;
+            width: 360px;
+            max-height: 500px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            z-index: 200;
+            overflow: hidden;
+            transform: translateY(-10px) scale(0.95);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .notification-panel.active {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .notification-panel-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .notification-panel-header h3 {
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .mark-all-read {
+            font-size: 0.75rem;
+            color: var(--accent-blue);
+            cursor: pointer;
+            background: none;
+            border: none;
+            font-weight: 600;
+        }
+
+        .notification-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .notification-item {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: all var(--transition);
+            display: flex;
+            gap: 12px;
+        }
+
+        .notification-item:hover {
+            background: rgba(255,255,255,0.03);
+        }
+
+        .notification-item.unread {
+            border-left: 3px solid var(--accent-blue);
+        }
+
+        .notif-icon {
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+
+        .notif-content .notif-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .notif-content .notif-text {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .notif-content .notif-time {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* ============================================
+           PROFILE DROPDOWN
+           ============================================ */
+        .profile-dropdown {
+            position: fixed;
+            top: 70px;
+            right: 2rem;
+            width: 280px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            z-index: 200;
+            overflow: hidden;
+            transform: translateY(-10px) scale(0.95);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .profile-dropdown.active {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .profile-header {
+            padding: 1.5rem;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .profile-avatar-large {
+            width: 60px; height: 60px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--accent-green), var(--accent-blue));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: white;
+            margin: 0 auto 10px;
+        }
+
+        .profile-header h4 {
+            font-size: 1rem;
+        }
+
+        .profile-header p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .profile-menu {
+            padding: 8px;
+        }
+
+        .profile-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all var(--transition);
+            color: var(--text-primary);
+            font-size: 0.85rem;
+        }
+
+        .profile-menu-item:hover {
+            background: rgba(255,255,255,0.06);
+        }
+
+        .profile-menu-item .menu-icon {
+            font-size: 1.1rem;
+            width: 24px;
+            text-align: center;
+        }
+
+        /* ============================================
+           TOOLTIP
+           ============================================ */
+        .tooltip {
+            position: fixed;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 8px 14px;
+            font-size: 0.8rem;
+            color: var(--text-primary);
+            z-index: 300;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(5px);
+            transition: all 0.2s ease;
+            box-shadow: var(--shadow);
+            white-space: nowrap;
+        }
+
+        .tooltip.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* ============================================
+           FOOTER
+           ============================================ */
+        footer {
+            position: relative;
+            z-index: 1;
+            margin-top: 3rem;
+            padding: 2rem;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+
+        footer a {
+            color: var(--accent-blue);
+            text-decoration: none;
+        }
+
+        /* ============================================
+           SCROLLBAR
+           ============================================ */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.15);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.25);
+        }
+
+        /* ============================================
+           RESPONSIVE
+           ============================================ */
+        @media (max-width: 1024px) {
+            .content-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 1rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-container {
+                padding: 1rem;
+            }
+
+            .header-content {
+                height: 60px;
+            }
+
+            .lesson-card {
+                grid-template-columns: 60px 1fr auto;
+                gap: 1rem;
+                padding: 1rem;
+            }
+
+            .lesson-time .start {
+                font-size: 1rem;
+            }
+
+            .timer-countdown {
+                display: none;
+            }
+
+            .sidebar {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-info-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .notification-panel, .profile-dropdown {
+                right: 0.5rem;
+                left: 0.5rem;
+                width: auto;
+            }
+
+            .week-tab {
+                min-width: 70px;
+                padding: 10px 4px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .class-selector {
+                gap: 4px;
+            }
+
+            .class-btn {
+                padding: 6px 12px;
+                font-size: 0.75rem;
+            }
+
+            .search-box input {
+                width: 140px;
+            }
+
+            .stats-panel {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        /* ============================================
+           ANIMATIONS FOR LESSON CARDS
+           ============================================ */
+        .lesson-card {
+            animation: cardSlideIn 0.5s ease-out both;
+        }
+
+        @keyframes cardSlideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* ============================================
+           LOADING SKELETON
+           ============================================ */
+        .skeleton {
+            background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-card-hover) 50%, var(--bg-card) 75%);
+            background-size: 200% 100%;
+            animation: skeletonLoading 1.5s infinite;
+            border-radius: 8px;
+        }
+
+        @keyframes skeletonLoading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* ============================================
+           PRINT STYLES
+           ============================================ */
+        @media print {
+            header, .bg-animation, .sidebar, .controls-bar, .timer-widget, .stats-panel, footer {
+                display: none !important;
+            }
+
+            .content-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .lesson-card {
+                break-inside: avoid;
+                box-shadow: none;
+                border: 1px solid #ddd;
+            }
+
+            body {
+                background: white;
+                color: black;
+            }
+        }
+    </style>
+</head>
+<body data-theme="dark">
+
+    <!-- Animated Background -->
+    <div class="bg-animation">
+        <div class="orb"></div>
+        <div class="orb"></div>
+        <div class="orb"></div>
+    </div>
+
+    <!-- Tooltip -->
+    <div class="tooltip" id="tooltip"></div>
+
+    <!-- Header -->
+    <header>
+        <div class="header-content">
+            <a class="logo" onclick="location.reload()">
+                <div class="logo-icon">📚</div>
+                <div class="logo-text">
+                    <h1>EduSchedule</h1>
+                    <span>Школьное расписание</span>
+                </div>
+            </a>
+
+            <div class="header-actions">
+                <button class="theme-toggle" id="themeToggle" title="Сменить тему">🌙</button>
+                <button class="notification-btn" id="notifBtn" title="Уведомления">
+                    🔔
+                    <span class="notification-badge" id="notifBadge">3</span>
+                </button>
+                <div class="user-avatar" id="userAvatar">ИА</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Notification Panel -->
+    <div class="notification-panel" id="notifPanel">
+        <div class="notification-panel-header">
+            <h3>🔔 Уведомления</h3>
+            <button class="mark-all-read" onclick="markAllRead()">Прочитать все</button>
+        </div>
+        <div class="notification-list" id="notifList"></div>
+    </div>
+
+    <!-- Profile Dropdown -->
+    <div class="profile-dropdown" id="profileDropdown">
+        <div class="profile-header">
+            <div class="profile-avatar-large">ИА</div>
+            <h4>Иванов Алексей</h4>
+            <p>Ученик • 10 «А» класс</p>
+        </div>
+        <div class="profile-menu">
+            <div class="profile-menu-item" onclick="showToast('Профиль открыт')">
+                <span class="menu-icon">👤</span> Мой профиль
+            </div>
+            <div class="profile-menu-item" onclick="showToast('Настройки открыты')">
+                <span class="menu-icon">⚙️</span> Настройки
+            </div>
+            <div class="profile-menu-item" onclick="showToast('Дневник открыт')">
+                <span class="menu-icon">📖</span> Дневник
+            </div>
+            <div class="profile-menu-item" onclick="showToast('Оценки загружаются...')">
+                <span class="menu-icon">📊</span> Оценки
+            </div>
+            <div class="profile-menu-item" onclick="showToast('Выход из аккаунта')">
+                <span class="menu-icon">🚪</span> Выйти
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-container">
+
+        <!-- Timer Widget -->
+        <div class="timer-widget" id="timerWidget">
+            <div class="timer-info">
+                <div class="timer-icon">⏰</div>
+                <div class="timer-text">
+                    <h3>Сейчас идёт</h3>
+                    <div class="current-lesson" id="currentLessonName">Загрузка...</div>
+                </div>
+            </div>
+            <div class="timer-countdown">
+                <div class="timer-block">
+                    <div class="number" id="timerHours">00</div>
+                    <div class="label">часов</div>
+                </div>
+                <div class="timer-block">
+                    <div class="number" id="timerMinutes">00</div>
+                    <div class="label">минут</div>
+                </div>
+                <div class="timer-block">
+                    <div class="number" id="timerSeconds">00</div>
+                    <div class="label">секунд</div>
+                </div>
+            </div>
+            <div class="timer-progress" style="width:100%; position:absolute; bottom:0; left:0;">
+                <div class="timer-progress-bar" id="timerProgressBar" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Stats Panel -->
+        <div class="stats-panel">
+            <div class="stat-card" onclick="showToast('Уроков сегодня: 6')">
+                <div class="stat-icon" style="background:rgba(0,212,255,0.1);">📚</div>
+                <div class="stat-value" style="color:var(--accent-blue);" id="statLessons">6</div>
+                <div class="stat-label">Уроков сегодня</div>
+                <div class="stat-change positive">↑ 1 больше чем вчера</div>
+            </div>
+            <div class="stat-card" onclick="showToast('Домашних заданий: 4')">
+                <div class="stat-icon" style="background:rgba(245,158,11,0.1);">📝</div>
+                <div class="stat-value" style="color:var(--accent-orange);">4</div>
+                <div class="stat-label">Домашних заданий</div>
+                <div class="stat-change negative">⚠ 2 срочных</div>
+            </div>
+            <div class="stat-card" onclick="showToast('Средний балл: 4.5')">
+                <div class="stat-icon" style="background:rgba(16,185,129,0.1);">⭐</div>
+                <div class="stat-value" style="color:var(--accent-green);">4.5</div>
+                <div class="stat-label">Средний балл</div>
+                <div class="stat-change positive">↑ +0.3 за месяц</div>
+            </div>
+            <div class="stat-card" onclick="showToast('Посещаемость: 96%')">
+                <div class="stat-icon" style="background:rgba(124,58,237,0.1);">📅</div>
+                <div class="stat-value" style="color:var(--accent-purple);">96%</div>
+                <div class="stat-label">Посещаемость</div>
+                <div class="stat-change positive">Отлично!</div>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls-bar">
+            <div class="class-selector" id="classSelector">
+                <button class="class-btn" data-class="7a">7 «А»</button>
+                <button class="class-btn" data-class="7b">7 «Б»</button>
+                <button class="class-btn" data-class="8a">8 «А»</button>
+                <button class="class-btn" data-class="8b">8 «Б»</button>
+                <button class="class-btn" data-class="9a">9 «А»</button>
+                <button class="class-btn active" data-class="10a">10 «А»</button>
+                <button class="class-btn" data-class="10b">10 «Б»</button>
+                <button class="class-btn" data-class="11a">11 «А»</button>
+            </div>
+            <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="searchInput" placeholder="Поиск предмета..." oninput="filterLessons(this.value)">
+            </div>
+        </div>
+
+        <!-- Week Tabs -->
+        <div class="week-tabs" id="weekTabs"></div>
+
+        <!-- Content Layout -->
+        <div class="content-layout">
+            <!-- Schedule -->
+            <div class="schedule-container">
+                <div class="schedule-grid" id="scheduleGrid"></div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <!-- Homework -->
+                <div class="sidebar-card">
+                    <h3>📝 Домашнее задание</h3>
+                    <div class="homework-list" id="homeworkList"></div>
+                </div>
+
+                <!-- Teachers -->
+                <div class="sidebar-card">
+                    <h3>👨‍🏫 Преподаватели</h3>
+                    <div class="teacher-list" id="teacherList"></div>
+                </div>
+
+                <!-- Quick Links -->
+                <div class="sidebar-card">
+                    <h3>🔗 Быстрые ссылки</h3>
+                    <div class="profile-menu" style="padding:0;">
+                        <div class="profile-menu-item" onclick="showToast('Открыт электронный дневник')">
+                            <span class="menu-icon">📖</span> Электронный дневник
+                        </div>
+                        <div class="profile-menu-item" onclick="showToast('Открыта библиотека')">
+                            <span class="menu-icon">📚</span> Библиотека
+                        </div>
+                        <div class="profile-menu-item" onclick="showToast('Открыты олимпиады')">
+                            <span class="menu-icon">🏆</span> Олимпиады
+                        </div>
+                        <div class="profile-menu-item" onclick="showToast('Открыто расписание каникул')">
+                            <span class="menu-icon">🏖️</span> Каникулы
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <p>© 2026 <a href="#">EduSchedule</a> — Система школьного расписания. Все права защищены.</p>
+        <p style="margin-top:6px;">Разработано с ❤️ для образования</p>
+    </footer>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal" id="modal">
+            <div class="modal-header">
+                <div class="modal-subject-icon" id="modalIcon"></div>
+                <button class="modal-close" onclick="closeModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <h2 id="modalTitle"></h2>
+                <div class="modal-teacher" id="modalTeacher"></div>
+                <div class="modal-info-grid" id="modalInfoGrid"></div>
+                <div class="modal-description" id="modalDescription"></div>
+                <div class="modal-actions">
+                    <button class="modal-btn secondary" onclick="closeModal()">Закрыть</button>
+                    <button class="modal-btn primary" onclick="showToast('Урок добавлен в избранное ⭐')">⭐ В избранное</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // DATA
+        // ============================================
+
+        const teachers = {
+            'Петрова М.И.': { avatar: '👩‍🏫', color: '#ec4899' },
+            'Сидоров А.В.': { avatar: '👨‍🏫', color: '#00d4ff' },
+            'Козлова Е.П.': { avatar: '👩‍🔬', color: '#10b981' },
+            'Новиков Д.С.': { avatar: '👨‍💻', color: '#6366f1' },
+            'Волкова Т.А.': { avatar: '👩‍🎨', color: '#7c3aed' },
+            'Морозов И.К.': { avatar: '👨‍🏫', color: '#f59e0b' },
+            'Лебедева О.Н.': { avatar: '👩‍🏫', color: '#ef4444' },
+            'Фёдоров В.М.': { avatar: '👨‍🏫', color: '#06b6d4' },
+            'Егорова Л.С.': { avatar: '👩‍🏫', color: '#8b5cf6' },
+            'Кузнецов Р.А.': { avatar: '👨‍🏫', color: '#f97316' },
+            'Соколова Н.В.': { avatar: '👩‍🏫', color: '#14b8a6' },
+            'Павлов Г.И.': { avatar: '👨‍🏫', color: '#84cc16' },
+        };
+
+        const subjects = {
+            'Алгебра': { icon: '📐', class: 'subject-algebra', color: '#00d4ff' },
+            'Геометрия': { icon: '📏', class: 'subject-geometry', color: '#00d4ff' },
+            'Физика': { icon: '⚛️', class: 'subject-physics', color: '#7c3aed' },
+            'Химия': { icon: '🧪', class: 'subject-chemistry', color: '#10b981' },
+            'Биология': { icon: '🧬', class: 'subject-biology', color: '#10b981' },
+            'Русский язык': { icon: '✍️', class: 'subject-russian', color: '#ec4899' },
+            'Литература': { icon: '📖', class: 'subject-literature', color: '#ec4899' },
+            'История': { icon: '🏛️', class: 'subject-history', color: '#f59e0b' },
+            'Обществознание': { icon: '⚖️', class: 'subject-social', color: '#f59e0b' },
+            'Английский язык': { icon: '🇬🇧', class: 'subject-english', color: '#6366f1' },
+            'Информатика': { icon: '💻', class: 'subject-informatics', color: '#6366f1' },
+            'География': { icon: '🌍', class: 'subject-geography', color: '#10b981' },
+            'Астрономия': { icon: '🔭', class: 'subject-astronomy', color: '#6366f1' },
+            'Физкультура': { icon: '⚽', class: 'subject-pe', color: '#ef4444' },
+            'Музыка': { icon: '🎵', class: 'subject-music', color: '#7c3aed' },
+            'ИЗО': { icon: '🎨', class: 'subject-art', color: '#7c3aed' },
+            'ОБЖ': { icon: '🛡️', class: 'subject-pe', color: '#ef4444' },
+            'Технология': { icon: '🔧', class: 'subject-it', color: '#00d4ff' },
+        };
+
+        const lessonDescriptions = {
+            'Алгебра': 'Изучение квадратных уравнений, функций и их графиков. Решение задач повышенной сложности. Подготовка к ЕГЭ.',
+            'Геометрия': 'Стереометрия: объёмы тел, площади поверхностей. Векторы в пространстве. Решение геометрических задач.',
+            'Физика': 'Механика, термодинамика, электродинамика. Лабораторные работы. Решение расчётных задач.',
+            'Химия': 'Органическая химия. Строение веществ, реакции, расчёты. Лабораторные эксперименты.',
+            'Биология': 'Генетика, эволюция, экология. Микроскопические исследования. Подготовка к ОГЭ/ЕГЭ.',
+            'Русский язык': 'Орфография, пунктуация, синтаксис. Сочинения и изложения. Разбор сложных тем.',
+            'Литература': 'Русская литература XIX-XX века. Анализ произведений. Подготовка к сочинению ЕГЭ.',
+            'История': 'История России с древности до наших дней. Мировая история. Работа с источниками.',
+            'Обществознание': 'Право, экономика, социология, политология. Подготовка к ЕГЭ.',
+            'Английский язык': 'Грамматика, разговорная практика, аудирование. Подготовка к международным экзаменам.',
+            'Информатика': 'Программирование на Python. Алгоритмы, базы данных. Подготовка к ЕГЭ.',
+            'География': 'Экономическая и социальная география. Работа с картами. Экологические проблемы.',
+            'Астрономия': 'Строение Вселенной, звёзды, планеты. Наблюдения в телескоп. Космические исследования.',
+            'Физкультура': 'Лёгкая атлетика, спортивные игры. ОФП. Спортивные нормативы.',
+            'Музыка': 'История музыки, вокальное искусство. Музыкальная грамота.',
+            'ИЗО': 'Живопись, графика, композиция. История искусства. Практические работы.',
+            'ОБЖ': 'Основы безопасности. Первая помощь. Правила поведения в ЧС.',
+            'Технология': 'Проектирование, 3D-моделирование. Работа с инструментами.',
+        };
+
+        const scheduleData = {
+            '10a': {
+                0: [ // Понедельник
+                    { subject: 'Алгебра', teacher: 'Петрова М.И.', room: '301', type: 'Урок', start: '08:30', end: '09:15' },
+                    { subject: 'Русский язык', teacher: 'Лебедева О.Н.', room: '205', type: 'Урок', start: '09:25', end: '10:10' },
+                    { subject: 'Физика', teacher: 'Сидоров А.В.', room: '412', type: 'Лабораторная', start: '10:30', end: '11:15' },
+                    { subject: 'Английский язык', teacher: 'Соколова Н.В.', room: '108', type: 'Урок', start: '11:25', end: '12:10' },
+                    { subject: 'История', teacher: 'Морозов И.К.', room: '315', type: 'Семинар', start: '12:20', end: '13:05' },
+                    { subject: 'Физкультура', teacher: 'Кузнецов Р.А.', room: 'Спортзал', type: 'Практика', start: '13:15', end: '14:00' },
+                ],
+                1: [ // Вторник
+                    { subject: 'Геометрия', teacher: 'Петрова М.И.', room: '301', type: 'Урок', start: '08:30', end: '09:15' },
+                    { subject: 'Химия', teacher: 'Козлова Е.П.', room: '420', type: 'Лабораторная', start: '09:25', end: '10:10' },
+                    { subject: 'Литература', teacher: 'Лебедева О.Н.', room: '205', type: 'Урок', start: '10:30', end: '11:15' },
+                    { subject: 'Информатика', teacher: 'Новиков Д.С.', room: '115', type: 'Практика', start: '11:25', end: '12:10' },
+                    { subject: 'Биология', teacher: 'Егорова Л.С.', room: '408', type: 'Урок', start: '12:20', end: '13:05' },
+                    { subject: 'География', teacher: 'Павлов Г.И.', room: '210', type: 'Урок', start: '13:15', end: '14:00' },
+                ],
+                2: [ // Среда
+                    { subject: 'Алгебра', teacher: 'Петрова М.И.', room: '301', type: 'Урок', start: '08:30', end: '09:15' },
+                    { subject: 'Английский язык', teacher: 'Соколова Н.В.', room: '108', type: 'Урок', start: '09:25', end: '10:10' },
+                    { subject: 'Физика', teacher: 'Сидоров А.В.', room: '412', type: 'Урок', start: '10:30', end: '11:15' },
+                    { subject: 'Русский язык', teacher: 'Лебедева О.Н.', room: '205', type: 'Урок', start: '11:25', end: '12:10' },
+                    { subject: 'Обществознание', teacher: 'Морозов И.К.', room: '315', type: 'Урок', start: '12:20', end: '13:05' },
+                    { subject: 'Музыка', teacher: 'Волкова Т.А.', room: '103', type: 'Урок', start: '13:15', end: '14:00' },
+                ],
+                3: [ // Четверг
+                    { subject: 'Русский язык', teacher: 'Лебедева О.Н.', room: '205', type: 'Урок', start: '08:30', end: '09:15' },
+                    { subject: 'Алгебра', teacher: 'Петрова М.И.', room: '301', type: 'Контрольная', start: '09:25', end: '10:10' },
+                    { subject: 'Информатика', teacher: 'Новиков Д.С.', room: '115', type: 'Практика', start: '10:30', end: '11:15' },
+                    { subject: 'Химия', teacher: 'Козлова Е.П.', room: '420', type: 'Урок', start: '11:25', end: '12:10' },
+                    { subject: 'Физкультура', teacher: 'Кузнецов Р.А.', room: 'Спортзал', type: 'Практика', start: '12:20', end: '13:05' },
+                    { subject: 'Астрономия', teacher: 'Фёдоров В.М.', room: '412', type: 'Лекция', start: '13:15', end: '14:00' },
+                ],
+                4: [ // Пятница
+                    { subject: 'Геометрия', teacher: 'Петрова М.И.', room: '301', type: 'Урок', start: '08:30', end: '09:15' },
+                    { subject: 'Литература', teacher: 'Лебедева О.Н.', room: '205', type: 'Семинар', start: '09:25', end: '10:10' },
+                    { subject: 'Физика', teacher: 'Сидоров А.В.', room: '412', type: 'Урок', start: '10:30', end: '11:15' },
+                    { subject: 'Английский язык', teacher: 'Соколова Н.В.', room: '108', type: 'Практика', start: '11:25', end: '12:10' },
+                    { subject: 'История', teacher: 'Морозов И.К.', room: '315', type: 'Урок', start: '12:20', end: '13:05' },
+                    { subject: 'ОБЖ', teacher: 'Кузнецов Р.А.', room: '301', type: 'Урок', start: '13:15', end: '14:00' },
+                ],
+                5: [ // Суббота
+                    { subject: 'Алгебра', teacher: 'Петрова М.И.', room: '301', type: 'Консультация', start: '09:00', end: '09:45' },
+                    { subject: 'Русский язык', teacher: 'Лебедева О.Н.', room: '205', type: 'Консультация', start: '09:55', end: '10:40' },
+                    { subject: 'Биология', teacher: 'Егорова Л.С.', room: '408', type: 'Лабораторная', start: '10:50', end: '11:35' },
+                    { subject: 'География', teacher: 'Павлов Г.И.', room: '210', type: 'Урок', start: '11:45', end: '12:30' },
+                ],
+            },
+            '11a': {
+                0: [
+                    { subject: 'Алгебра', teacher: 'Петрова М.И.', room: '301', type: 'Урок', start: '08:30', end: '09:15' },
+                    { subject: 'Физика', teacher: 'Сидоров А.В.', room: '412', type: 'Лабораторная', start: '09:25', end: '10:10' },
+                    { subject: 'Русский язык', teacher: 'Лебедева О.Н.', room: '205', type: 'Урок', start: '10:30', end: '11:15' },
+                    { subject: 'Английский язык', teacher: 'Соколова Н.В.', room: '108', type: 'Урок', start: '11:25', end: '12:10' },
+                    { subject: 'Информатика', teacher: 'Новиков Д.С.', room: '115', type: 'Практика', start: '12:20', end: '13:05' },
+                    { subject: 'Физкультура', teacher: 'Кузнецов Р.А.', room: 'Спортзал', type: 'Практика', start: '13:15', end: '14:00' },
+                ],
+                1: [
+                    { subject: 'Геометрия', teacher: 'Петрова М.И.', room: '301', type: 'Урок', start: '08:30', end: '09:15' },
+                    { subject: 'Химия', teacher: 'Козлова Е.П.', room: '420', type: 'Урок', start: '09:25', end: '10:10' },
+                    { subject: 'Литература', teacher: 'Лебедева О.Н.', room: '205', type: 'Семинар', start: '10:30', end: '11:15' },
+                    { subject: 'История', teacher: 'Морозов И.К.', room: '315', type: 'Урок', start: '11:25', end: '12:10' },
+                    { subject: 'Обществознание', teacher: 'Морозов И.К.', room: '315', type: 'Урок', start: '12:20', end: '13:05' },
+                ],
+                2: [
+                    { subject: 'Алгебра', teacher: 'Петрова М.И.', room: '301', type: 'Контрольная', start: '08:30', end: '09:15' },
+                    { subject: 'Физика', teacher: 'Сидоров А.В.', room: '412', type: 'Урок', start: '09:25', end: '10:10' },
+                    { subject: 'Английский язык', teacher: 'Соколова Н.В.', room: '108', type: 'Практика', start: '10:30', end: '11:15' },
+                    { subject: 'Биология', teacher: 'Егорова Л.С.', room: '408', type: 'Урок', start: '11:25', end: '12:10' },
+                    { subject: 'Астрономия', teacher: 'Фёдоров В.М.', room: '412', type: 'Лекция', start: '12:20', end: '13:05' },
+                    { subject: 'География', teacher: 'Павлов Г.И.', room: '210', type: 'Урок', start: '13:15', end: '14:00' },
+                ],
+                3: [
+                    { subject: 'Русский язык', teacher: 'Лебедева О.Н.', room: '205', type: 'Урок', start: '08:30', end: '09:15' },
+                    { subject: 'Геометрия', teacher: 'Петрова М.И.', room: '301', type: 'Урок', start: '09:25', end: '10:10' },
+                    { subject: 'Информатика', teacher: 'Новиков Д.С.', room: '115', type: 'Практика', start: '10:30', end: '11:15' },
+                    { subject: 'Химия', teacher: 'Козлова Е.П.', room: '420', type: 'Лабораторная', start: '11:25', end: '12:10' },
+                    { subject: 'Физкультура', teacher: 'Кузнецов Р.А.', room: 'Спортзал', type: 'Практика', start: '12:20', end: '13:05' },
+                ],
+                4: [
+                    { subject: 'Алгебра', teacher: 'Петрова М.И.', room: '301', type: 'Урок', start: '08:30', end: '09:15' },
+                    { subject: 'Литература', teacher: 'Лебедева О.Н.', room: '205', type: 'Урок', start: '09:25', end: '10:10' },
+                    { subject: 'Физика', teacher: 'Сидоров А.В.', room: '412', type: 'Урок', start: '10:30', end: '11:15' },
+                    { subject: 'Английский язык', teacher: 'Соколова Н.В.', room: '108', type: 'Урок', start: '11:25', end: '12:10' },
+                    { subject: 'История', teacher: 'Морозов И.К.', room: '315', type: 'Семинар', start: '12:20', end: '13:05' },
+                ],
+                5: [
+                    { subject: 'Русский язык', teacher: 'Лебедева О.Н.', room: '205', type: 'Консультация', start: '09:00', end: '09:45' },
+                    { subject: 'Физика', teacher: 'Сидоров А.В.', room: '412', type: 'Консультация', start: '09:55', end: '10:40' },
+                    { subject: 'Обществознание', teacher: 'Морозов И.К.', room: '315', type: 'Урок', start: '10:50', end: '11:35' },
+                ],
+            }
+        };
+
+        // Generate other classes from 10a template
+        const classKeys = ['7a','7b','8a','8b','9a','10b','11a'];
+        classKeys.forEach(key => {
+            if (!scheduleData[key]) {
+                // Copy 10a with slight modifications
+                scheduleData[key] = JSON.parse(JSON.stringify(scheduleData['10a']));
+            }
+        });
+
+        const homeworkData = [
+            { subject: 'Алгебра', task: 'Решить №245-250, подготовка к контрольной', deadline: 'Завтра', urgent: true },
+            { subject: 'Русский язык', task: 'Сочинение по тексту Д.С. Лихачёва (300 слов)', deadline: 'Среда', urgent: true },
+            { subject: 'Физика', task: 'Задачи по теме "Законы Ньютона" §15-17', deadline: 'Четверг', urgent: false },
+            { subject: 'Английский язык', task: 'Workbook p.45-47, выучить слова из Unit 8', deadline: 'Пятница', urgent: false },
+            { subject: 'Химия', task: 'Выучить формулы органических соединений', deadline: 'Понедельник', urgent: false },
+            { subject: 'История', task: 'Подготовить презентацию "Реформы Петра I"', deadline: 'Суббота', urgent: false },
+        ];
+
+        const notificationsData = [
+            { icon: '📢', bg: 'rgba(0,212,255,0.1)', title: 'Изменение расписания', text: 'Физика в четверг перенесена на 5 урок', time: '10 мин назад', unread: true },
+            { icon: '📝', bg: 'rgba(245,158,11,0.1)', title: 'Новое задание', text: 'Добавлено ДЗ по Алгебре на завтра', time: '1 час назад', unread: true },
+            { icon: '🏆', bg: 'rgba(16,185,129,0.1)', title: 'Олимпиада по математике', text: 'Регистрация до 5 мая. Каб. 301', time: '3 часа назад', unread: true },
+            { icon: '📊', bg: 'rgba(124,58,237,0.1)', title: 'Оценки обновлены', text: 'Выставлены оценки за контрольную по Физике', time: 'Вчера', unread: false },
+            { icon: '📚', bg: 'rgba(236,72,153,0.1)', title: 'Родительское собрание', text: 'Состоится 5 мая в 18:00, каб. 205', time: '2 дня назад', unread: false },
+        ];
+
+        // ============================================
+        // STATE
+        // ============================================
+        let currentClass = '10a';
+        let currentDay = new Date().getDay() === 0 ? 0 : new Date().getDay() - 1; // 0=Mon
+        let selectedDay = currentDay;
+        let theme = 'dark';
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        document.addEventListener('DOMContentLoaded', () => {
+            renderWeekTabs();
+            renderSchedule();
+            renderHomework();
+            renderTeachers();
+            renderNotifications();
+            updateTimer();
+            setInterval(updateTimer, 1000);
+            setupEventListeners();
+        });
+
+        // ============================================
+        // RENDER WEEK TABS
+        // ============================================
+        function renderWeekTabs() {
+            const container = document.getElementById('weekTabs');
+            const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+            const fullDayNames = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
+
+            const today = new Date();
+            const monday = new Date(today);
+            monday.setDate(today.getDate() - (today.getDay() === 0 ? 6 : today.getDay() - 1));
+
+            container.innerHTML = dayNames.map((name, i) => {
+                const date = new Date(monday);
+                date.setDate(monday.getDate() + i);
+                const isToday = i === currentDay;
+                const isActive = i === selectedDay;
+
+                return `
+                    <button class="week-tab ${isActive ? 'active' : ''} ${isToday ? 'today' : ''}"
+                            data-day="${i}"
+                            onclick="selectDay(${i})">
+                        <span class="day-name">${fullDayNames[i]}</span>
+                        <span class="day-number">${date.getDate()}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // ============================================
+        // RENDER SCHEDULE
+        // ============================================
+        function renderSchedule(filter = '') {
+            const grid = document.getElementById('scheduleGrid');
+            const lessons = scheduleData[currentClass]?.[selectedDay] || [];
+
+            const filteredLessons = filter
+                ? lessons.filter(l => l.subject.toLowerCase().includes(filter.toLowerCase()))
+                : lessons;
+
+            if (filteredLessons.length === 0) {
+                grid.innerHTML = `
+                    <div style="text-align:center; padding:3rem; color:var(--text-secondary);">
+                        <div style="font-size:3rem; margin-bottom:1rem;">📭</div>
+                        <h3>Нет уроков</h3>
+                        <p>${filter ? 'Ничего не найдено по запросу "' + filter + '"' : 'В этот день уроков нет'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const now = new Date();
+            const currentTime = now.getHours() * 60 + now.getMinutes();
+            const todayIndex = new Date().getDay() === 0 ? 0 : new Date().getDay() - 1;
+
+            grid.innerHTML = filteredLessons.map((lesson, i) => {
+                const subject = subjects[lesson.subject] || { icon: '📚', class: '', color: '#888' };
+                const [sh, sm] = lesson.start.split(':').map(Number);
+                const [eh, em] = lesson.end.split(':').map(Number);
+                const startMin = sh * 60 + sm;
+                const endMin = eh * 60 + em;
+                const duration = endMin - startMin;
+
+                let status = 'upcoming';
+                let isCurrent = false;
+                if (selectedDay === todayIndex) {
+                    if (currentTime >= startMin && currentTime < endMin) {
+                        status = 'active';
+                        isCurrent = true;
+                    } else if (currentTime >= endMin) {
+                        status = 'done';
+                    }
+                }
+
+                const statusLabels = {
+                    upcoming: 'Скоро',
+                    active: 'Сейчас',
+                    done: 'Завершён'
+                };
+
+                const breakHTML = i > 0 ? `
+                    <div class="break-indicator">
+                        <div class="line"></div>
+                        <span>Перемена 10 мин</span>
+                        <div class="line"></div>
+                    </div>
+                ` : '';
+
+                return `
+                    ${breakHTML}
+                    <div class="lesson-card ${subject.class} ${isCurrent ? 'current-lesson-card' : ''}"
+                         style="animation-delay: ${i * 0.08}s"
+                         onclick="openLessonModal(${i})"
+                         data-subject="${lesson.subject.toLowerCase()}">
+                        <div class="lesson-time">
+                            <div class="start">${lesson.start}</div>
+                            <div class="end">${lesson.end}</div>
+                            <div class="duration">${duration} мин</div>
+                        </div>
+                        <div class="lesson-details">
+                            <div class="lesson-subject">${subject.icon} ${lesson.subject}</div>
+                            <div class="lesson-teacher">${lesson.teacher}</div>
+                            <div class="lesson-room">Кабинет ${lesson.room}</div>
+                        </div>
+                        <div class="lesson-meta">
+                            <div class="lesson-number">${i + 1}</div>
+                            <div class="lesson-status status-${status}">${statusLabels[status]}</div>
+                            <div class="lesson-type">${lesson.type}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Update stat
+            document.getElementById('statLessons').textContent = lessons.length;
+        }
+
+        // ============================================
+        // RENDER HOMEWORK
+        // ============================================
+        function renderHomework() {
+            const container = document.getElementById('homeworkList');
+            container.innerHTML = homeworkData.map((hw, i) => `
+                <div class="homework-item" onclick="toggleHomework(this, ${i})">
+                    <div class="hw-checkbox" id="hw-${i}"></div>
+                    <div class="hw-content">
+                        <div class="hw-subject">${hw.subject}</div>
+                        <div class="hw-task">${hw.task}</div>
+                    </div>
+                    <div class="hw-deadline">${hw.urgent ? '🔥 ' : ''}${hw.deadline}</div>
+                </div>
+            `).join('');
+        }
+
+        function toggleHomework(el, index) {
+            const checkbox = document.getElementById(`hw-${index}`);
+            checkbox.classList.toggle('checked');
+            if (checkbox.classList.contains('checked')) {
+                showToast('Задание выполнено ✅');
+            }
+        }
+
+        // ============================================
+        // RENDER TEACHERS
+        // ============================================
+        function renderTeachers() {
+            const container = document.getElementById('teacherList');
+            const teacherEntries = Object.entries(teachers).slice(0, 8);
+
+            container.innerHTML = teacherEntries.map(([name, info]) => `
+                <div class="teacher-item" onclick="showToast('Профиль: ${name}')">
+                    <div class="teacher-avatar" style="background:${info.color}">${name.charAt(0)}</div>
+                    <div class="teacher-info">
+                        <div class="teacher-name">${name}</div>
+                        <div class="teacher-subject">${info.avatar} Преподаватель</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ============================================
+        // RENDER NOTIFICATIONS
+        // ============================================
+        function renderNotifications() {
+            const container = document.getElementById('notifList');
+            container.innerHTML = notificationsData.map(notif => `
+                <div class="notification-item ${notif.unread ? 'unread' : ''}" onclick="showToast('${notif.title}')">
+                    <div class="notif-icon" style="background:${notif.bg}">${notif.icon}</div>
+                    <div class="notif-content">
+                        <div class="notif-title">${notif.title}</div>
+                        <div class="notif-text">${notif.text}</div>
+                        <div class="notif-time">${notif.time}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function markAllRead() {
+            document.querySelectorAll('.notification-item.unread').forEach(el => {
+                el.classList.remove('unread');
+            });
+            document.getElementById('notifBadge').style.display = 'none';
+            showToast('Все уведомления прочитаны ✓');
+        }
+
+        // ============================================
+        // TIMER
+        // ============================================
+        function updateTimer() {
+            const now = new Date();
+            const currentHour = now.getHours();
+            const currentMin = now.getMinutes();
+            const currentTime = currentHour * 60 + currentMin;
+
+            const todayIndex = new Date().getDay() === 0 ? 0 : new Date().getDay() - 1;
+            const todayLessons = scheduleData[currentClass]?.[todayIndex] || [];
+
+            let currentLesson = null;
+            let nextLesson = null;
+            let progressPercent = 0;
+
+            for (let i = 0; i < todayLessons.length; i++) {
+                const [sh, sm] = todayLessons[i].start.split(':').map(Number);
+                const [eh, em] = todayLessons[i].end.split(':').map(Number);
+                const startMin = sh * 60 + sm;
+                const endMin = eh * 60 + em;
+
+                if (currentTime >= startMin && currentTime < endMin) {
+                    currentLesson = todayLessons[i];
+                    const elapsed = currentTime - startMin;
+                    const total = endMin - startMin;
+                    progressPercent = Math.round((elapsed / total) * 100);
+                    break;
+                } else if (currentTime < startMin && !nextLesson) {
+                    nextLesson = todayLessons[i];
+                }
+            }
+
+            const nameEl = document.getElementById('currentLessonName');
+            const hoursEl = document.getElementById('timerHours');
+            const minutesEl = document.getElementById('timerMinutes');
+            const secondsEl = document.getElementById('timerSeconds');
+            const progressEl = document.getElementById('timerProgressBar');
+
+            if (currentLesson) {
+                nameEl.textContent = `${subjects[currentLesson.subject]?.icon || '📚'} ${currentLesson.subject}`;
+
+                const [eh, em] = currentLesson.end.split(':').map(Number);
+                const endTotalSec = eh * 3600 + em * 60 - now.getSeconds();
+                const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+                let remaining = endTotalSec - nowSec;
+                if (remaining < 0) remaining = 0;
+
+                const h = Math.floor(remaining / 3600);
+                const m = Math.floor((remaining % 3600) / 60);
+                const s = remaining % 60;
+
+                hoursEl.textContent = String(h).padStart(2, '0');
+                minutesEl.textContent = String(m).padStart(2, '0');
+                secondsEl.textContent = String(s).padStart(2, '0');
+                progressEl.style.width = progressPercent + '%';
+            } else if (nextLesson) {
+                nameEl.textContent = `Следующий: ${subjects[nextLesson.subject]?.icon || '📚'} ${nextLesson.subject} в ${nextLesson.start}`;
+                hoursEl.textContent = '00';
+                minutesEl.textContent = '00';
+                secondsEl.textContent = '00';
+                progressEl.style.width = '0%';
+            } else {
+                nameEl.textContent = '🎉 Уроков больше нет';
+                hoursEl.textContent = '00';
+                minutesEl.textContent = '00';
+                secondsEl.textContent = '00';
+                progressEl.style.width = '100%';
+            }
+        }
+
+        // ============================================
+        // MODAL
+        // ============================================
+        function openLessonModal(index) {
+            const lessons = scheduleData[currentClass]?.[selectedDay] || [];
+            const lesson = lessons[index];
+            if (!lesson) return;
+
+            const subject = subjects[lesson.subject] || { icon: '📚', class: '', color: '#888' };
+            const [sh, sm] = lesson.start.split(':').map(Number);
+            const [eh, em] = lesson.end.split(':').map(Number);
+            const duration = (eh * 60 + em) - (sh * 60 + sm);
+
+            document.getElementById('modalIcon').innerHTML = subject.icon;
+            document.getElementById('modalIcon').style.background = `${subject.color}22`;
+            document.getElementById('modalTitle').textContent = lesson.subject;
+            document.getElementById('modalTeacher').textContent = `👤 ${lesson.teacher}`;
+
+            document.getElementById('modalInfoGrid').innerHTML = `
+                <div class="modal-info-item">
+                    <div class="info-label">Время</div>
+                    <div class="info-value">${lesson.start} — ${lesson.end}</div>
+                </div>
+                <div class="modal-info-item">
+                    <div class="info-label">Длительность</div>
+                    <div class="info-value">${duration} минут</div>
+                </div>
+                <div class="modal-info-item">
+                    <div class="info-label">Кабинет</div>
+                    <div class="info-value">${lesson.room}</div>
+                </div>
+                <div class="modal-info-item">
+                    <div class="info-label">Тип</div>
+                    <div class="info-value">${lesson.type}</div>
+                </div>
+            `;
+
+            document.getElementById('modalDescription').innerHTML = `
+                <h4>Описание предмета</h4>
+                <p>${lessonDescriptions[lesson.subject] || 'Информация о предмете.'}</p>
+            `;
+
+            document.getElementById('modalOverlay').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        // ============================================
+        // EVENT LISTENERS
+        // ============================================
+        function setupEventListeners() {
+            // Theme toggle
+            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+
+            // Class selector
+            document.querySelectorAll('.class-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.class-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentClass = btn.dataset.class;
+                    renderSchedule(document.getElementById('searchInput').value);
+                    updateTimer();
+                });
+            });
+
+            // Notification button
+            document.getElementById('notifBtn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                document.getElementById('notifPanel').classList.toggle('active');
+                document.getElementById('profileDropdown').classList.remove('active');
+            });
+
+            // User avatar
+            document.getElementById('userAvatar').addEventListener('click', (e) => {
+                e.stopPropagation();
+                document.getElementById('profileDropdown').classList.toggle('active');
+                document.getElementById('notifPanel').classList.remove('active');
+            });
+
+            // Close dropdowns on outside click
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.notification-btn') && !e.target.closest('.notification-panel')) {
+                    document.getElementById('notifPanel').classList.remove('active');
+                }
+                if (!e.target.closest('.user-avatar') && !e.target.closest('.profile-dropdown')) {
+                    document.getElementById('profileDropdown').classList.remove('active');
+                }
+            });
+
+            // Modal overlay click
+            document.getElementById('modalOverlay').addEventListener('click', (e) => {
+                if (e.target === e.currentTarget) closeModal();
+            });
+
+            // Escape key
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeModal();
+                    document.getElementById('notifPanel').classList.remove('active');
+                    document.getElementById('profileDropdown').classList.remove('active');
+                }
+            });
+
+            // Timer widget click
+            document.getElementById('timerWidget').addEventListener('click', () => {
+                selectedDay = currentDay;
+                renderWeekTabs();
+                renderSchedule(document.getElementById('searchInput').value);
+                showToast('Показано расписание на сегодня 📅');
+            });
+        }
+
+        // ============================================
+        // FUNCTIONS
+        // ============================================
+        function selectDay(dayIndex) {
+            selectedDay = dayIndex;
+            renderWeekTabs();
+            renderSchedule(document.getElementById('searchInput').value);
+        }
+
+        function filterLessons(query) {
+            renderSchedule(query);
+        }
+
+        function toggleTheme() {
+            theme = theme === 'dark' ? 'light' : 'dark';
+            document.body.setAttribute('data-theme', theme);
+            document.getElementById('themeToggle').textContent = theme === 'dark' ? '🌙' : '☀️';
+            showToast(`Тема: ${theme === 'dark' ? 'Тёмная 🌙' : 'Светлая ☀️'}`);
+        }
+
+        function showToast(message) {
+            // Remove existing toasts
+            document.querySelectorAll('.toast').forEach(t => t.remove());
+
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            toast.style.cssText = `
+                position: fixed;
+                bottom: 2rem;
+                left: 50%;
+                transform: translateX(-50%) translateY(20px);
+                background: var(--bg-card);
+                border: 1px solid var(--border-color);
+                color: var(--text-primary);
+                padding: 12px 24px;
+                border-radius: 12px;
+                font-size: 0.9rem;
+                font-weight: 600;
+                z-index: 500;
+                box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+                opacity: 0;
+                transition: all 0.3s ease;
+                backdrop-filter: blur(10px);
+            `;
+            document.body.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.style.opacity = '1';
+                toast.style.transform = 'translateX(-50%) translateY(0)';
+            });
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(-50%) translateY(20px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
